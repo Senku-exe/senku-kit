@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import pathlib
+import re
 import sys
 from typing import Any
 
@@ -18,16 +19,27 @@ def _read_pyproject(root: pathlib.Path) -> tuple[str, str, str, list[str]]:
     pyproject = root / "pyproject.toml"
     if not pyproject.is_file():
         return name, version, license_id, deps
+    text = pyproject.read_text(encoding="utf-8")
     if sys.version_info >= (3, 11):
         import tomllib
 
-        data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+        data = tomllib.loads(text)
         proj = data.get("project", {})
         name = str(proj.get("name", name))
         version = str(proj.get("version", version))
         lic = proj.get("license", license_id)
         license_id = str(lic.get("text", license_id)) if isinstance(lic, dict) else str(lic)
         deps = [str(d) for d in proj.get("dependencies", [])]
+    else:
+        for key in ("name", "version", "license"):
+            m = re.search(rf'^{key}\s*=\s*"([^"]+)"', text, re.MULTILINE)
+            if m:
+                if key == "name":
+                    name = m.group(1)
+                elif key == "version":
+                    version = m.group(1)
+                elif key == "license":
+                    license_id = m.group(1)
     return name, version, license_id, deps
 
 
