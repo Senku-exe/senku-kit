@@ -1,0 +1,16 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: Senku-exe/.github/.github/workflows/reusable-python-ci.yml@main
+    with:
+      smoke-command: "senku-kit --version && senku-kit list --domain Platform --format table && senku-kit audit . --strict"
